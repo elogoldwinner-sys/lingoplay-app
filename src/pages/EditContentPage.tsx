@@ -167,6 +167,12 @@ export function EditContentPage() {
             🌐 Public - anyone can use
           </button>
           <button
+            onClick={() => setVisibility('students')}
+            className={`flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold ${visibility === 'students' ? 'border-secondary bg-secondary/10 text-primary' : 'border-border text-muted-foreground'}`}
+          >
+            👥 {t('visibilityStudents')}
+          </button>
+          <button
             onClick={() => setVisibility('private')}
             className={`flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold ${visibility === 'private' ? 'border-secondary bg-secondary/10 text-primary' : 'border-border text-muted-foreground'}`}
           >
