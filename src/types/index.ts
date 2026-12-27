@@ -45,7 +45,7 @@ export interface ContentItem {
   wrong?: string[];
 }
 
-export type Visibility = 'public' | 'private';
+export type Visibility = 'public' | 'private' | 'students';
 
 export interface ContentSet {
   id: string;
