@@ -20,7 +20,7 @@ function build(item: ContentItem, all: ContentItem[]): Question {
     seen.add(k); wrong.push(o.term.trim());
   }
   const options = shuffle([item.term.trim(), ...wrong]);
-  return { prompt: item.clue, passage: item.passage, audio: item.audio, options, correct: options.indexOf(item.term.trim()) };
+  return { prompt: item.clue, passage: item.passage, audio: item.audio, imageUrl: item.imageUrl, options, correct: options.indexOf(item.term.trim()) };
 }
 
 /** Endless supply: goes through the items in random order, then reshuffles. */
