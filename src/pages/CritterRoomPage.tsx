@@ -129,6 +129,8 @@ export function CritterRoomPage() {
   const pendingRun = useRef<Run | null>(null);
   const startedAt = useRef(0);
   const runCounter = useRef(0);
+  /** the last host run this device has started, so a presence echo cannot start the same run twice */
+  const appliedRun = useRef(0);
 
   const isHost = !!players.find((p) => p.id === identity?.id)?.host;
   isHostRef.current = isHost;
@@ -152,6 +154,22 @@ export function CritterRoomPage() {
   const onReport = (row: ResultRow) => { if (isHostRef.current) addRow(row); else netRef.current?.send({ t: 'stats', row }); };
   const onOver = (winner: 0 | 1 | null) => { winnerRef.current = winner; if (isHostRef.current) { window.clearTimeout(publishTimer.current); publishTimer.current = window.setTimeout(publish, 8000); } };
 
+  /**
+   * Start a run on this device. The host's start broadcast is the fast path; the host also mirrors the
+   * running match into its presence, so a player who misses that broadcast (or joins mid-match on a
+   * flaky link) still ends up in the match instead of sitting in the lobby.
+   */
+  function beginRun(roster: RosterEntry[], mode: CcMode, runId: number) {
+    if (runId > 0 && runId <= appliedRun.current) return;
+    if (runId <= 0 && startedAt.current > 0 && Date.now() - startedAt.current < 10000) return;
+    if (runId > 0) appliedRun.current = runId;
+    runCounter.current += 1;
+    pendingRun.current = { roster, id: runCounter.current, mode };
+    startedAt.current = Date.now();
+    setRun(null); setLastResult(null); setResults(null); rowsRef.current.clear(); setCountdown(3);
+    netRef.current?.update({ locked: true });
+  }
+
   const updateSettings = (patch: Partial<CcRoomSettings>) => {
     const cur = settingsRef.current; if (!cur) return;
     const next = { ...cur, ...patch };
@@ -167,11 +185,7 @@ export function CritterRoomPage() {
     const off = room.onMessage((m) => {
       if (m.t === 'settings') { settingsRef.current = m.s; setSettings(m.s); }
       else if (m.t === 'start') {
-        runCounter.current += 1;
-        pendingRun.current = { roster: m.roster, id: runCounter.current, mode: m.mode };
-        startedAt.current = Date.now();
-        setRun(null); setLastResult(null); setResults(null); rowsRef.current.clear(); setCountdown(3);
-        room.update({ locked: true });
+        beginRun(m.roster, m.mode, 0);
       } else if (m.t === 'stats') {
         if (isHostRef.current) addRow(m.row);
       } else if (m.t === 'results') setResults({ rows: m.rows, winner: m.winner });
@@ -231,6 +245,16 @@ export function CritterRoomPage() {
     if (status === 'ready' && isHost && settingsRef.current) netRef.current?.send({ t: 'settings', s: settingsRef.current });
   }, [players.length, status, isHost]);
 
+  // fallback start: the host mirrors the running match into its presence, so a player whose start
+  // broadcast never arrived still joins instead of waiting in the lobby forever
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const host = players.find((p) => p.host && p.locked && typeof p.run === 'number' && p.run > 0 && p.start);
+    if (!host || !host.start || typeof host.run !== 'number') return;
+    beginRun(host.start.roster, host.start.mode, host.run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [players, status]);
+
   // if the host left, the longest-standing player takes over
   useEffect(() => {
     if (status !== 'ready' || !identity || !net || players.length === 0) return;
@@ -256,10 +280,11 @@ export function CritterRoomPage() {
     const roster = makeRoster(participants).map((r) => ({ ...r, sp: ANIMALS[order.indexOf(r.id) % ANIMALS.length] as string }));
     netRef.current.send({ t: 'start', roster, mode: settings.mode });
     runCounter.current += 1;
+    appliedRun.current = runCounter.current;
     pendingRun.current = { roster, id: runCounter.current, mode: settings.mode };
     startedAt.current = Date.now();
     setRun(null); setLastResult(null); setResults(null); rowsRef.current.clear(); setCountdown(3);
-    netRef.current.update({ locked: true });
+    netRef.current.update({ locked: true, run: runCounter.current, start: { roster, mode: settings.mode } });
   };
 
   const handleFinish = useCallback(async (accuracyPercent: number, xpOverride?: number) => {
