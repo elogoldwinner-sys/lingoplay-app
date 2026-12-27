@@ -721,14 +721,24 @@ export class CritterGame {
   draw(ctx: CanvasRenderingContext2D) {
     const { cx, cy, z, hw, hh } = this.clampCam();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = this.skyColors()[1]; ctx.fillRect(0, 0, this.cw, this.ch);
+    ctx.fillStyle = this.skyColors()[0]; ctx.fillRect(0, 0, this.cw, this.ch);
     ctx.setTransform(z, 0, 0, z, this.cw / 2 - cx * z, this.ch / 2 - cy * z);
     // when the whole map is shown on a tall screen: sky above it (the water below is drawn further down)
-    if (cy - hh < 0) { // the sky goes on above the picture: it starts with the picture's own top colour and gets lighter going up
-      const sk = this.skyColors(); const top = cy - hh - 10;
-      const g = ctx.createLinearGradient(0, 0, 0, Math.min(top, -700));
-      g.addColorStop(0, sk[0]); g.addColorStop(1, sk[1]);
-      ctx.fillStyle = g; ctx.fillRect(-10, top, MAP_W + 20, -top + 1);
+    if (cy - hh < 0) {
+      const sk = this.skyColors();
+      // mirror the top of the artwork upwards so the sky continues into it without a visible seam
+      const srcH = Math.min(160, this.bg.height);
+      const stripH = srcH * 2;
+      ctx.save();
+      ctx.scale(1, -1);
+      ctx.drawImage(this.bg, 0, 0, this.bg.width, srcH, 0, 0, MAP_W, stripH);
+      ctx.restore();
+      const top = cy - hh - 10;
+      if (top < -stripH) { // above the mirrored strip the sky keeps getting lighter
+        const g = ctx.createLinearGradient(0, -stripH, 0, top);
+        g.addColorStop(0, sk[0]); g.addColorStop(1, sk[1]);
+        ctx.fillStyle = g; ctx.fillRect(-10, top, MAP_W + 20, -stripH - top);
+      }
     }
     const vx0 = Math.max(0, Math.floor(cx - hw)); const vx1 = Math.min(MAP_W, Math.ceil(cx + hw));
     const vy0 = Math.max(0, Math.floor(cy - hh)); const vy1 = Math.min(MAP_H, Math.ceil(cy + hh));
