@@ -17,6 +17,14 @@ export interface CcPlayer {
   host: boolean;
   /** true while a match is running: nobody new can join */
   locked: boolean;
+  /**
+   * Host only. The number of the run this room is playing. Presence is delivered reliably, a
+   * broadcast can be lost, so the host mirrors the running match into its presence and any player
+   * who missed the start message picks it up from there.
+   */
+  run?: number;
+  /** Host only: the run itself, mirrored into presence for the same reason. */
+  start?: { roster: RosterEntry[]; mode: CcMode };
 }
 /**
  * 'map'   every device shows the map (the teacher may only watch)
