@@ -106,6 +106,7 @@ export function CritterController({ multi, onFinish }: { multi: CcMulti; onFinis
         <div className="rounded-2xl bg-white p-3 text-slate-900">
           <p className="mb-1 text-xs font-semibold text-slate-500">{tr("{team}'s turn", { team: teamName(team) })} · {nameOf(shooter) || '…'}</p>
           {q.passage && <p dir="auto" className="mb-1 text-sm text-slate-600">{q.passage}</p>}
+          {q.imageUrl && <img src={q.imageUrl} alt="" className="mx-auto mb-2 max-h-40 w-auto rounded-xl object-contain" />}
           <div className="mb-2 flex items-start gap-2">
             <p dir="auto" className="flex-1 text-base font-semibold">{q.prompt}</p>
             {q.audio && <button type="button" className="rounded-full bg-sky-100 px-2 py-1" aria-label={tr('Listen')} onClick={() => speakNatural(q.audio!)}>🔊</button>}
